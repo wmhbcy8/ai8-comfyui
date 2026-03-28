@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+
+set -e
+
+ROOT_DIR="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+cd "$ROOT_DIR"
+
+to_windows_path() {
+  case "$1" in
+    /mnt/[a-zA-Z]/*)
+      local drive rest
+      drive="$(printf '%s' "$1" | cut -d/ -f3 | tr '[:lower:]' '[:upper:]')"
+      rest="$(printf '%s' "$1" | cut -d/ -f4-)"
+      printf '%s:/%s' "$drive" "$rest"
+      ;;
+    /[a-zA-Z]/*)
+      local drive rest
+      drive="$(printf '%s' "$1" | cut -d/ -f2 | tr '[:lower:]' '[:upper:]')"
+      rest="$(printf '%s' "$1" | cut -d/ -f3-)"
+      printf '%s:/%s' "$drive" "$rest"
+      ;;
+    *)
+      printf '%s' "$1"
+      ;;
+  esac
+}
+
+if command -v node >/dev/null 2>&1; then
+  NODE_BIN="node"
+  SCRIPT_ROOT="$ROOT_DIR"
+elif command -v node.exe >/dev/null 2>&1; then
+  NODE_BIN="$(command -v node.exe)"
+  SCRIPT_ROOT="$(to_windows_path "$ROOT_DIR")"
+else
+  echo "node is not available in PATH." >&2
+  exit 127
+fi
+
+if [ ! -f "$ROOT_DIR/node_modules/knip/bin/knip.js" ]; then
+  echo "knip not found. Run dependency installation first." >&2
+  exit 127
+fi
+
+"$NODE_BIN" "$SCRIPT_ROOT/node_modules/knip/bin/knip.js" 1>&2
